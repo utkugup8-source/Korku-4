@@ -1,0 +1,56 @@
+name: Build Horror Stalker (1.12.2 Forge)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Locate project root
+        id: root
+        run: |
+          if [ -f "build.gradle" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [ -f "horrorstalker_1122/build.gradle" ]; then
+            echo "dir=horrorstalker_1122" >> "$GITHUB_OUTPUT"
+          else
+            echo "build.gradle not found"
+            exit 1
+          fi
+
+      - name: Ensure Gradle wrapper & permissions
+        working-directory: ${{ steps.root.outputs.dir }}
+        run: |
+          chmod +x gradlew || true
+          if [ ! -s gradle/wrapper/gradle-wrapper.jar ] || ! unzip -t gradle/wrapper/gradle-wrapper.jar >/dev/null 2>&1; then
+            gradle wrapper --gradle-version 4.9 --distribution-type bin
+            chmod +x gradlew
+          fi
+
+      - name: Setup Decomp Workspace & Build Mod JAR
+        working-directory: ${{ steps.root.outputs.dir }}
+        run: |
+          ./gradlew setupDecompWorkspace build --no-daemon --stacktrace
+
+      - name: Upload Mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: horrorstalker-1.12.2-forge-jar
+          path: ${{ steps.root.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
