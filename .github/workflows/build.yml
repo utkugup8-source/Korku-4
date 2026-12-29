@@ -16,11 +16,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 8
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '8'
           distribution: 'temurin'
-          cache: 'gradle'
 
       - name: Locate project root
         id: root
@@ -33,6 +32,16 @@ jobs:
             echo "build.gradle not found"
             exit 1
           fi
+
+      - name: Cache Gradle & ForgeGradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-forge1122-${{ hashFiles(format('{0}/build.gradle', steps.root.outputs.dir), format('{0}/gradle.properties', steps.root.outputs.dir)) }}
+          restore-keys: |
+            ${{ runner.os }}-forge1122-
 
       - name: Ensure Gradle wrapper & permissions
         working-directory: ${{ steps.root.outputs.dir }}
